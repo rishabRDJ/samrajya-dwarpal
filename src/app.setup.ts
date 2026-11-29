@@ -20,12 +20,12 @@ function parseCorsOrigins(raw: string | undefined): CorsOriginEntry[] {
   if (!raw) return [];
   return raw
     .split(',')
-    .map((s) => s.trim())
+    .map((origin) => origin.trim())
     .filter(Boolean)
-    .map((s) =>
-      s.startsWith('/') && s.endsWith('/') && s.length > 2
-        ? new RegExp(s.slice(1, -1))
-        : s,
+    .map((origin) =>
+      origin.startsWith('/') && origin.endsWith('/') && origin.length > 2
+        ? new RegExp(origin.slice(1, -1))
+        : origin,
     );
 }
 
