@@ -22,7 +22,7 @@ export class FyersOauthState {
   @Column({ type: 'char', length: 64 })
   stateHash: string;
 
-  @Column({ type: 'varchar', length: 36 })
+  @Column({ type: 'uuid' })
   @Index('IDX_fyers_oauth_states_userId')
   userId: string;
 
@@ -33,12 +33,12 @@ export class FyersOauthState {
   })
   user: User;
 
-  @Column({ type: 'datetime', precision: 6 })
+  @Column({ type: 'timestamptz', precision: 6 })
   expiresAt: Date;
 
-  @Column({ type: 'datetime', precision: 6, nullable: true })
+  @Column({ type: 'timestamptz', precision: 6, nullable: true })
   usedAt: Date | null;
 
-  @CreateDateColumn({ type: 'datetime', precision: 6 })
+  @CreateDateColumn({ type: 'timestamptz', precision: 6 })
   createdAt: Date;
 }

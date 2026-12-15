@@ -113,22 +113,33 @@ describe('Admin concurrency (e2e) — mutual demotion of two admins', () => {
       request(app.getHttpServer())
         .patch(`/v1/admin/users/${B.user.id}/role`)
         .set('Authorization', `Bearer ${A.token}`)
-        .send({ role: UserRole.USER }),
+        .send({ role: UserRole.CLIENT }),
       request(app.getHttpServer())
         .patch(`/v1/admin/users/${A.user.id}/role`)
         .set('Authorization', `Bearer ${B.token}`)
-        .send({ role: UserRole.USER }),
+        .send({ role: UserRole.CLIENT }),
     ]);
 
     const statuses = [r1.status, r2.status].sort((a, b) => a - b);
 
-    // Allowed outcomes only. A 500 means MySQL killed one on deadlock.
+    // Allowed outcomes only. A 500 would mean the DB killed one on deadlock.
+    // Both the winner and the loser are DB-safe:
+    //   200 — this demotion won the race and committed.
+    //   403 — the winner's commit is already visible; RolesGuard re-reads
+    //         the acting user's role and sees it has already been demoted.
+    //         (Typical Postgres timing: the winner commits before the loser's
+    //         guard runs. In MySQL InnoDB's row-lock timing, both guards
+    //         usually pass and the loser hits the last-admin check below.)
+    //   409 — both guards passed; the loser's controller reached the
+    //         last-admin invariant and was blocked there.
     for (const s of statuses) {
-      expect([200, 409]).toContain(s);
+      expect([200, 403, 409]).toContain(s);
     }
 
-    // Exactly one winner, exactly one blocked by the last-admin check.
-    expect(statuses).toEqual([200, 409]);
+    // Exactly one winner; the other is blocked by either the role guard
+    // (403) or the last-admin check (409).
+    expect(statuses[0]).toBe(200);
+    expect([403, 409]).toContain(statuses[1]);
 
     // Invariant: still exactly one active admin among A and B.
     const activeAdmins = await usersRepo.count({
@@ -142,8 +153,8 @@ describe('Admin concurrency (e2e) — mutual demotion of two admins', () => {
     // Whichever admin got demoted had all their refresh tokens revoked.
     const demoted = (await usersRepo.find({
       where: [
-        { id: A.user.id, role: UserRole.USER },
-        { id: B.user.id, role: UserRole.USER },
+        { id: A.user.id, role: UserRole.CLIENT },
+        { id: B.user.id, role: UserRole.CLIENT },
       ],
     }))[0];
     expect(demoted).toBeDefined();

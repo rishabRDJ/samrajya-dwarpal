@@ -184,7 +184,7 @@ export class UsersService {
       lastName: input.lastName,
       phoneNumber: input.phoneNumber ?? null,
       passwordHash,
-      role: UserRole.USER,
+      role: UserRole.CLIENT,
     });
     try {
       const saved = await this.users.save(user);

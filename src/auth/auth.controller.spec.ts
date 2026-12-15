@@ -98,7 +98,7 @@ describe('AuthController', () => {
         firstName: 'Rishab',
         lastName: 'Jaiswal',
         phoneNumber: null,
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
         lastLoginAt: null,
         emailVerifiedAt: null,
         createdAt: new Date(),

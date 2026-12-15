@@ -52,7 +52,7 @@ describe('Users profile (e2e)', () => {
         lastName: 'Name',
         phoneNumber: null,
         passwordHash: hash,
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
         ...overrides,
       }),
     );
@@ -113,7 +113,7 @@ describe('Users profile (e2e)', () => {
       expect(res.body.username).toBe(USERNAME);
       expect(res.body.emailAddress).toBe(EMAIL);
       expect(res.body.firstName).toBe('Original');
-      expect(res.body.role).toBe(UserRole.USER);
+      expect(res.body.role).toBe(UserRole.CLIENT);
       // Sensitive fields never leave the server.
       expect(res.body.passwordHash).toBeUndefined();
       expect(res.body.deletedAt).toBeUndefined();
@@ -195,7 +195,7 @@ describe('Users profile (e2e)', () => {
           lastName: 'User',
           phoneNumber: '9876543210',
           passwordHash: otherHash,
-          role: UserRole.USER,
+          role: UserRole.CLIENT,
         }),
       );
       const token = await login();

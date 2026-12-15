@@ -47,7 +47,7 @@ describe('Auth (e2e)', () => {
         firstName: 'E',
         lastName: 'E',
         passwordHash: hash,
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
       }),
     );
     if (opts.deleted) {

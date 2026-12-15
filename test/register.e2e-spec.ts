@@ -83,7 +83,7 @@ describe('Register + Availability (e2e)', () => {
       expect(res.body.id).toBeDefined();
       expect(res.body.username).toBe(USERNAME);
       expect(res.body.emailAddress).toBe(EMAIL);
-      expect(res.body.role).toBe('user');
+      expect(res.body.role).toBe('client');
       expect(res.body).not.toHaveProperty('passwordHash');
       expect(res.body).not.toHaveProperty('deletedAt');
     });

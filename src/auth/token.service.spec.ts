@@ -86,7 +86,7 @@ describe('TokenService', () => {
   });
 
   describe('rotate', () => {
-    const user = { id: 'u1', role: UserRole.USER };
+    const user = { id: 'u1', role: UserRole.CLIENT };
 
     it('throws 401 when the token hash is unknown', async () => {
       const repo = moduleRef.get(getRepositoryToken(RefreshToken)) as any;
@@ -168,7 +168,7 @@ describe('TokenService', () => {
   });
 
   it('stores a refresh token only as a sha256 hash, never as the raw value', async () => {
-    const user = { id: 'user-123', role: UserRole.USER };
+    const user = { id: 'user-123', role: UserRole.CLIENT };
 
     const result = await service.issueTokensForUser(user);
 

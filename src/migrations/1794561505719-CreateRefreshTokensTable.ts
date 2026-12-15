@@ -7,23 +7,27 @@ export class CreateRefreshTokensTable1794561505719
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-      CREATE TABLE \`refresh_tokens\` (
-        \`id\` varchar(36) NOT NULL,
-        \`userId\` varchar(36) NOT NULL,
-        \`tokenHash\` char(64) NOT NULL,
-        \`expiresAt\` datetime NOT NULL,
-        \`createdAt\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-        \`revokedAt\` datetime NULL,
-        UNIQUE INDEX \`UQ_refresh_tokens_tokenHash\` (\`tokenHash\`),
-        INDEX \`IDX_refresh_tokens_userId\` (\`userId\`),
-        PRIMARY KEY (\`id\`),
-        CONSTRAINT \`FK_refresh_tokens_userId\` FOREIGN KEY (\`userId\`)
-          REFERENCES \`users\` (\`id\`) ON DELETE CASCADE ON UPDATE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+      CREATE TABLE "refresh_tokens" (
+        "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+        "userId" uuid NOT NULL,
+        "tokenHash" char(64) NOT NULL,
+        "expiresAt" timestamp(6) with time zone NOT NULL,
+        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
+        "revokedAt" timestamp(6) with time zone NULL,
+        CONSTRAINT "PK_refresh_tokens" PRIMARY KEY ("id"),
+        CONSTRAINT "FK_refresh_tokens_userId" FOREIGN KEY ("userId")
+          REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )
     `);
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "UQ_refresh_tokens_tokenHash" ON "refresh_tokens" ("tokenHash")`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_refresh_tokens_userId" ON "refresh_tokens" ("userId")`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP TABLE \`refresh_tokens\``);
+    await queryRunner.query(`DROP TABLE "refresh_tokens"`);
   }
 }

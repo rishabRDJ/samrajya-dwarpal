@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import pg from 'pg';
 import { Writable } from 'node:stream';
 import type { Repository } from 'typeorm';
 import type { User } from '../src/users/user.entity.js';
@@ -76,7 +77,7 @@ describe('Logging (e2e)', () => {
         firstName: 'L',
         lastName: 'L',
         passwordHash: hash,
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
       }),
     );
   }
@@ -124,14 +125,14 @@ describe('Logging (e2e)', () => {
         TypeOrmModule.forRootAsync({
           inject: [ConfigService],
           useFactory: (config: ConfigService) => ({
-            type: 'mysql' as const,
+            type: 'postgres' as const,
             host: config.getOrThrow<string>('DB_HOST'),
             port: Number(config.getOrThrow<string>('DB_PORT')),
             username: config.getOrThrow<string>('DB_USER'),
             password: config.getOrThrow<string>('DB_PASSWORD'),
             database: config.getOrThrow<string>('DB_NAME'),
-            ssl: { rejectUnauthorized: false },
-            timezone: 'Z',
+            ssl: config.get<boolean>('DB_SSL') ? { rejectUnauthorized: false } : false,
+            driver: pg,
             autoLoadEntities: true,
             synchronize: false,
           }),

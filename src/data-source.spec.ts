@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import type { DataSource } from 'typeorm';
-import type { MysqlDataSourceOptions } from 'typeorm/driver/mysql/MysqlDataSourceOptions.js';
+import type { PostgresDataSourceOptions } from 'typeorm/driver/postgres/PostgresDataSourceOptions.js';
 
 const ENV_KEYS = [
   'DB_HOST',
@@ -23,7 +23,7 @@ describe('data-source', () => {
   beforeEach(() => {
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     process.env.DB_HOST = 'db.example.com';
-    process.env.DB_PORT = '3307';
+    process.env.DB_PORT = '5433';
     process.env.DB_USER = 'tester';
     process.env.DB_PASSWORD = 'secret';
     process.env.DB_NAME = 'darbar_test';
@@ -36,34 +36,43 @@ describe('data-source', () => {
     }
   });
 
-  it('builds a mysql DataSource from env vars', async () => {
+  it('builds a postgres DataSource from env vars', async () => {
     const ds = await loadDataSource();
-    const options = ds.options as MysqlDataSourceOptions;
-    expect(options.type).toBe('mysql');
+    const options = ds.options as PostgresDataSourceOptions;
+    expect(options.type).toBe('postgres');
     expect(options.host).toBe('db.example.com');
-    expect(options.port).toBe(3307);
+    expect(options.port).toBe(5433);
     expect(options.username).toBe('tester');
     expect(options.password).toBe('secret');
     expect(options.database).toBe('darbar_test');
   });
 
   it('coerces DB_PORT to a number', async () => {
-    process.env.DB_PORT = '3310';
+    process.env.DB_PORT = '5440';
     const ds = await loadDataSource();
-    const options = ds.options as MysqlDataSourceOptions;
-    expect(options.port).toBe(3310);
+    const options = ds.options as PostgresDataSourceOptions;
+    expect(options.port).toBe(5440);
     expect(typeof options.port).toBe('number');
   });
 
-  it('configures SSL with rejectUnauthorized=false', async () => {
+  it('leaves SSL off by default (local Docker Postgres has no TLS)', async () => {
+    delete process.env.DB_SSL;
     const ds = await loadDataSource();
-    const options = ds.options as MysqlDataSourceOptions;
+    const options = ds.options as PostgresDataSourceOptions;
+    expect(options.ssl).toBe(false);
+  });
+
+  it('turns SSL on (rejectUnauthorized=false) when DB_SSL=true', async () => {
+    process.env.DB_SSL = 'true';
+    const ds = await loadDataSource();
+    const options = ds.options as PostgresDataSourceOptions;
     expect(options.ssl).toEqual({ rejectUnauthorized: false });
+    delete process.env.DB_SSL;
   });
 
   it('points entities and migrations at the dist build output', async () => {
     const ds = await loadDataSource();
-    const options = ds.options as MysqlDataSourceOptions;
+    const options = ds.options as PostgresDataSourceOptions;
     expect(options.entities).toEqual(['dist/**/*.entity.js']);
     expect(options.migrations).toEqual(['dist/migrations/*.js']);
     expect(options.migrationsTableName).toBe('typeorm_migrations');
