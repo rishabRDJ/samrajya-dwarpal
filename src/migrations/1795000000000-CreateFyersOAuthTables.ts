@@ -17,7 +17,7 @@ export class CreateFyersOAuthTables1795000000000 implements MigrationInterface {
         "userId" uuid NOT NULL,
         "expiresAt" timestamp(6) with time zone NOT NULL,
         "usedAt" timestamp(6) with time zone NULL,
-        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
         CONSTRAINT "PK_fyers_oauth_states" PRIMARY KEY ("id"),
         CONSTRAINT "FK_fyers_oauth_states_userId" FOREIGN KEY ("userId")
           REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE NO ACTION
@@ -40,8 +40,8 @@ export class CreateFyersOAuthTables1795000000000 implements MigrationInterface {
         "authTag" varchar(64) NOT NULL,
         "keyVersion" integer NOT NULL DEFAULT 1,
         "expiresAt" timestamp(6) with time zone NOT NULL,
-        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        "updatedAt" timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
+        "updatedAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
         CONSTRAINT "PK_fyers_credentials" PRIMARY KEY ("id"),
         CONSTRAINT "FK_fyers_credentials_connectedByUserId"
           FOREIGN KEY ("connectedByUserId")

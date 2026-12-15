@@ -43,7 +43,7 @@ export class User {
   @Column({ type: 'varchar', length: 20, nullable: true })
   phoneNumber: string | null;
 
-  @Column({ type: 'enum', enum: UserRole, enumName: 'users_role_enum', default: UserRole.CLIENT })
+  @Column({ type: 'enum', enum: UserRole, default: UserRole.CLIENT })
   role: UserRole;
 
   @Column({ type: 'timestamptz', precision: 6, nullable: true })

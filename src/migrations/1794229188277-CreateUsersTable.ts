@@ -14,8 +14,8 @@ export class CreateUsersTable1794229188277 implements MigrationInterface {
         "emailAddress" varchar(255) NULL,
         "phoneNumber" varchar(20) NOT NULL,
         "lastLoginAt" timestamp(6) with time zone NULL,
-        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        "updatedAt" timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
+        "updatedAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
         CONSTRAINT "PK_users" PRIMARY KEY ("id")
       )
     `);

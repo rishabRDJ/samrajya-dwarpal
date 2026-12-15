@@ -12,7 +12,7 @@ export class CreateRefreshTokensTable1794561505719
         "userId" uuid NOT NULL,
         "tokenHash" char(64) NOT NULL,
         "expiresAt" timestamp(6) with time zone NOT NULL,
-        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
         "revokedAt" timestamp(6) with time zone NULL,
         CONSTRAINT "PK_refresh_tokens" PRIMARY KEY ("id"),
         CONSTRAINT "FK_refresh_tokens_userId" FOREIGN KEY ("userId")
