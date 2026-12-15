@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import pg from 'pg';
 import { Writable } from 'node:stream';
 import type { Repository } from 'typeorm';
 import type { User } from '../src/users/user.entity.js';
@@ -130,7 +131,8 @@ describe('Logging (e2e)', () => {
             username: config.getOrThrow<string>('DB_USER'),
             password: config.getOrThrow<string>('DB_PASSWORD'),
             database: config.getOrThrow<string>('DB_NAME'),
-            ssl: { rejectUnauthorized: false },
+            ssl: config.get<boolean>('DB_SSL') ? { rejectUnauthorized: false } : false,
+            driver: pg,
             autoLoadEntities: true,
             synchronize: false,
           }),
