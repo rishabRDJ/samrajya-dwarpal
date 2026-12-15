@@ -1,4 +1,4 @@
-import type { MigrationInterface, QueryRunner } from 'typeorm';
+import type { MigrationInterface } from 'typeorm';
 
 /**
  * No-op on Postgres. The MySQL version of this migration standardised every
@@ -14,7 +14,7 @@ export class NormalizeDateTimeColumnsToUTC1794561600000
 {
   name = 'NormalizeDateTimeColumnsToUTC1794561600000';
 
-  public async up(_queryRunner: QueryRunner): Promise<void> {}
+  public async up(): Promise<void> {}
 
-  public async down(_queryRunner: QueryRunner): Promise<void> {}
+  public async down(): Promise<void> {}
 }
