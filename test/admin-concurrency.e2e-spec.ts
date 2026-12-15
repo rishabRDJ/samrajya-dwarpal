@@ -122,13 +122,24 @@ describe('Admin concurrency (e2e) — mutual demotion of two admins', () => {
 
     const statuses = [r1.status, r2.status].sort((a, b) => a - b);
 
-    // Allowed outcomes only. A 500 means MySQL killed one on deadlock.
+    // Allowed outcomes only. A 500 would mean the DB killed one on deadlock.
+    // Both the winner and the loser are DB-safe:
+    //   200 — this demotion won the race and committed.
+    //   403 — the winner's commit is already visible; RolesGuard re-reads
+    //         the acting user's role and sees it has already been demoted.
+    //         (Typical Postgres timing: the winner commits before the loser's
+    //         guard runs. In MySQL InnoDB's row-lock timing, both guards
+    //         usually pass and the loser hits the last-admin check below.)
+    //   409 — both guards passed; the loser's controller reached the
+    //         last-admin invariant and was blocked there.
     for (const s of statuses) {
-      expect([200, 409]).toContain(s);
+      expect([200, 403, 409]).toContain(s);
     }
 
-    // Exactly one winner, exactly one blocked by the last-admin check.
-    expect(statuses).toEqual([200, 409]);
+    // Exactly one winner; the other is blocked by either the role guard
+    // (403) or the last-admin check (409).
+    expect(statuses[0]).toBe(200);
+    expect([403, 409]).toContain(statuses[1]);
 
     // Invariant: still exactly one active admin among A and B.
     const activeAdmins = await usersRepo.count({
