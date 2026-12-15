@@ -15,10 +15,13 @@ concurrency:
 
 env:
   DB_HOST: 127.0.0.1
-  DB_PORT: 3306
-  DB_USER: root
-  DB_PASSWORD: root
+  DB_PORT: 5432
+  DB_USER: samrajya_ci
+  DB_PASSWORD: samrajya_ci
   DB_NAME: samrajya_ci
+  # Leave DB_SSL unset so the data source connects in cleartext to the
+  # service-container Postgres, which does not speak TLS. Production sets
+  # DB_SSL=true on Render.
   JWT_ACCESS_SECRET: ci-only-jwt-secret-ci-only-jwt-secret-ci-only
   JWT_ACCESS_EXPIRES_IN: 15m
   REFRESH_TOKEN_TTL_DAYS: 7
@@ -47,14 +50,15 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:18.7
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: samrajya_ci
-        ports: ['3306:3306']
+          POSTGRES_USER: samrajya_ci
+          POSTGRES_PASSWORD: samrajya_ci
+          POSTGRES_DB: samrajya_ci
+        ports: ['5432:5432']
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-cmd="pg_isready -U samrajya_ci -d samrajya_ci"
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
@@ -63,8 +67,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Enforce Aiven's primary-key rule
-        run: mysql -h127.0.0.1 -uroot -proot -e "SET GLOBAL sql_require_primary_key = ON;"
       - run: npm run build
       - name: Apply migrations
         run: node dist/scripts/migrate.js
@@ -93,14 +95,15 @@ jobs:
     name: Migrations
     runs-on: ubuntu-latest
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:18.7
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: samrajya_ci
-        ports: ['3306:3306']
+          POSTGRES_USER: samrajya_ci
+          POSTGRES_PASSWORD: samrajya_ci
+          POSTGRES_DB: samrajya_ci
+        ports: ['5432:5432']
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-cmd="pg_isready -U samrajya_ci -d samrajya_ci"
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
@@ -109,8 +112,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Enforce Aiven's primary-key rule
-        run: mysql -h127.0.0.1 -uroot -proot -e "SET GLOBAL sql_require_primary_key = ON;"
       - run: npm run build
       - name: Apply all migrations to an empty database
         run: node dist/scripts/migrate.js

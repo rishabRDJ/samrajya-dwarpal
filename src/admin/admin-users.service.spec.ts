@@ -36,7 +36,7 @@ function makeAdmin(overrides: Partial<User> = {}): User {
 function makeUser(overrides: Partial<User> = {}): User {
   return {
     id: 'user-1',
-    role: UserRole.USER,
+    role: UserRole.CLIENT,
     deletedAt: null,
     ...overrides,
   } as User;
@@ -117,19 +117,19 @@ describe('AdminUsersService', () => {
     it('setRole success emits admin.role.changed AFTER commit, with from and to', async () => {
       lockQb.getOne
         .mockResolvedValueOnce(makeAdmin({ id: 'admin-to-demote' }))
-        .mockResolvedValueOnce(makeAdmin({ id: 'admin-to-demote', role: UserRole.USER }));
+        .mockResolvedValueOnce(makeAdmin({ id: 'admin-to-demote', role: UserRole.CLIENT }));
       lockQb.getMany.mockResolvedValueOnce([
         { id: 'admin-to-demote' },
         { id: 'other' },
       ]);
 
-      await service.setRole('other', 'admin-to-demote', UserRole.USER);
+      await service.setRole('other', 'admin-to-demote', UserRole.CLIENT);
 
       expect(logger.info).toHaveBeenCalledWith('admin.role.changed', {
         actorId: 'other',
         targetId: 'admin-to-demote',
         from: UserRole.ADMIN,
-        to: UserRole.USER,
+        to: UserRole.CLIENT,
       });
     });
 
@@ -145,7 +145,7 @@ describe('AdminUsersService', () => {
     });
 
     it('setRole self-block emits admin.role.blocked_self', async () => {
-      await expect(service.setRole('admin-1', 'admin-1', UserRole.USER)).rejects.toBeInstanceOf(
+      await expect(service.setRole('admin-1', 'admin-1', UserRole.CLIENT)).rejects.toBeInstanceOf(
         ForbiddenException,
       );
       expect(logger.warn).toHaveBeenCalledWith('admin.role.blocked_self', {
@@ -156,7 +156,7 @@ describe('AdminUsersService', () => {
     it('setRole last-admin block emits admin.role.blocked_last_admin', async () => {
       lockQb.getOne.mockResolvedValueOnce(makeAdmin({ id: 'only' }));
       lockQb.getMany.mockResolvedValueOnce([{ id: 'only' }]);
-      await expect(service.setRole('other', 'only', UserRole.USER)).rejects.toBeInstanceOf(
+      await expect(service.setRole('other', 'only', UserRole.CLIENT)).rejects.toBeInstanceOf(
         ConflictException,
       );
       expect(logger.warn).toHaveBeenCalledWith('admin.role.blocked_last_admin', {
@@ -166,12 +166,12 @@ describe('AdminUsersService', () => {
     });
 
     it('setRole same-role is logged as admin.role.unchanged (debug) with actor + target + role', async () => {
-      lockQb.getOne.mockResolvedValueOnce(makeUser({ id: 'u', role: UserRole.USER }));
-      await service.setRole('admin-1', 'u', UserRole.USER);
+      lockQb.getOne.mockResolvedValueOnce(makeUser({ id: 'u', role: UserRole.CLIENT }));
+      await service.setRole('admin-1', 'u', UserRole.CLIENT);
       expect(logger.debug).toHaveBeenCalledWith('admin.role.unchanged', {
         actorId: 'admin-1',
         targetId: 'u',
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
       });
     });
 
@@ -181,7 +181,7 @@ describe('AdminUsersService', () => {
       expect(logger.info).toHaveBeenCalledWith('admin.user.deleted', {
         actorId: 'admin-1',
         targetId: 'u',
-        targetRole: UserRole.USER,
+        targetRole: UserRole.CLIENT,
       });
     });
 
@@ -300,7 +300,7 @@ describe('AdminUsersService', () => {
 
   describe('setRole', () => {
     it('blocks self-role change with 403 before opening a transaction', async () => {
-      await expect(service.setRole('admin-1', 'admin-1', UserRole.USER)).rejects.toBeInstanceOf(
+      await expect(service.setRole('admin-1', 'admin-1', UserRole.CLIENT)).rejects.toBeInstanceOf(
         ForbiddenException,
       );
       expect(txRepo.update).not.toHaveBeenCalled();
@@ -321,8 +321,8 @@ describe('AdminUsersService', () => {
     });
 
     it('is a no-op success when the target already has the requested role', async () => {
-      lockQb.getOne.mockResolvedValueOnce(makeUser({ id: 'user-1', role: UserRole.USER }));
-      const out = await service.setRole('admin-1', 'user-1', UserRole.USER);
+      lockQb.getOne.mockResolvedValueOnce(makeUser({ id: 'user-1', role: UserRole.CLIENT }));
+      const out = await service.setRole('admin-1', 'user-1', UserRole.CLIENT);
       expect(out.id).toBe('user-1');
       expect(txRepo.update).not.toHaveBeenCalled();
       expect(tokens.revokeAllForUser).not.toHaveBeenCalled();
@@ -332,7 +332,7 @@ describe('AdminUsersService', () => {
       // 1st getOne = loadForWrite before the check.
       // 2nd getOne = loadForWrite after the update (returns the fresh row).
       lockQb.getOne
-        .mockResolvedValueOnce(makeUser({ id: 'u2', role: UserRole.USER }))
+        .mockResolvedValueOnce(makeUser({ id: 'u2', role: UserRole.CLIENT }))
         .mockResolvedValueOnce(makeUser({ id: 'u2', role: UserRole.ADMIN }));
 
       await service.setRole('admin-1', 'u2', UserRole.ADMIN);
@@ -363,10 +363,10 @@ describe('AdminUsersService', () => {
           return makeAdmin({ id: 'admin-to-demote' });
         })
         .mockImplementationOnce(async () =>
-          makeAdmin({ id: 'admin-to-demote', role: UserRole.USER }),
+          makeAdmin({ id: 'admin-to-demote', role: UserRole.CLIENT }),
         );
 
-      await service.setRole('other', 'admin-to-demote', UserRole.USER);
+      await service.setRole('other', 'admin-to-demote', UserRole.CLIENT);
 
       expect(calls[0]).toBe('admins');
       expect(calls[1]).toBe('target');
@@ -374,7 +374,7 @@ describe('AdminUsersService', () => {
 
     it('asks for the admin lock with ORDER BY id ASC (the deadlock-prevention knob)', async () => {
       lockQb.getOne
-        .mockResolvedValueOnce(makeUser({ id: 'u2', role: UserRole.USER }))
+        .mockResolvedValueOnce(makeUser({ id: 'u2', role: UserRole.CLIENT }))
         .mockResolvedValueOnce(makeUser({ id: 'u2', role: UserRole.ADMIN }));
 
       await service.setRole('admin-1', 'u2', UserRole.ADMIN);
@@ -386,7 +386,7 @@ describe('AdminUsersService', () => {
       lockQb.getOne.mockResolvedValueOnce(makeAdmin({ id: 'admin-only' }));
       lockQb.getMany.mockResolvedValueOnce([{ id: 'admin-only' }]); // last admin
 
-      await expect(service.setRole('other-admin', 'admin-only', UserRole.USER)).rejects.toBeInstanceOf(
+      await expect(service.setRole('other-admin', 'admin-only', UserRole.CLIENT)).rejects.toBeInstanceOf(
         ConflictException,
       );
       expect(txRepo.update).not.toHaveBeenCalled();
@@ -396,14 +396,14 @@ describe('AdminUsersService', () => {
     it('demotes an admin when another admin exists and revokes all tokens in the same transaction', async () => {
       lockQb.getOne
         .mockResolvedValueOnce(makeAdmin({ id: 'admin-to-demote' }))
-        .mockResolvedValueOnce(makeAdmin({ id: 'admin-to-demote', role: UserRole.USER }));
+        .mockResolvedValueOnce(makeAdmin({ id: 'admin-to-demote', role: UserRole.CLIENT }));
       lockQb.getMany.mockResolvedValueOnce([{ id: 'admin-to-demote' }, { id: 'other' }]);
 
-      await service.setRole('other', 'admin-to-demote', UserRole.USER);
+      await service.setRole('other', 'admin-to-demote', UserRole.CLIENT);
 
       expect(txRepo.update).toHaveBeenCalledWith(
         { id: 'admin-to-demote' },
-        { role: UserRole.USER, lastUpdatedBy: 'other' },
+        { role: UserRole.CLIENT, lastUpdatedBy: 'other' },
       );
       expect(tokens.revokeAllForUser).toHaveBeenCalledWith('admin-to-demote', expect.anything());
     });

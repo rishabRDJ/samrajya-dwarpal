@@ -5,27 +5,36 @@ export class CreateUsersTable1794229188277 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-      CREATE TABLE \`users\` (
-        \`id\` varchar(36) NOT NULL,
-        \`username\` varchar(64) NOT NULL,
-        \`passwordHash\` varchar(255) NOT NULL,
-        \`firstName\` varchar(100) NOT NULL,
-        \`lastName\` varchar(100) NOT NULL,
-        \`emailAddress\` varchar(255) NOT NULL,
-        \`phoneNumber\` varchar(20) NOT NULL,
-        \`lastLoginAt\` timestamp NULL,
-        \`createdAt\` timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-        \`updatedAt\` timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-        UNIQUE INDEX \`UQ_users_username\` (\`username\`),
-        UNIQUE INDEX \`UQ_users_emailAddress\` (\`emailAddress\`),
-        UNIQUE INDEX \`UQ_users_phoneNumber\` (\`phoneNumber\`),
-        PRIMARY KEY (\`id\`)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+      CREATE TABLE "users" (
+        "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+        "username" varchar(64) NOT NULL,
+        "passwordHash" varchar(255) NOT NULL,
+        "firstName" varchar(100) NOT NULL,
+        "lastName" varchar(100) NOT NULL,
+        "emailAddress" varchar(255) NULL,
+        "phoneNumber" varchar(20) NOT NULL,
+        "lastLoginAt" timestamp(6) with time zone NULL,
+        "createdAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
+        "updatedAt" timestamp(6) with time zone NOT NULL DEFAULT now(),
+        CONSTRAINT "PK_users" PRIMARY KEY ("id")
+      )
     `);
+    // Postgres treats each NULL as distinct in a UNIQUE index, so multiple
+    // rows without an emailAddress (guests) coexist while real emails stay
+    // unique. Same default holds for username and phoneNumber.
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "UQ_users_username" ON "users" ("username")`,
+    );
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "UQ_users_emailAddress" ON "users" ("emailAddress")`,
+    );
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "UQ_users_phoneNumber" ON "users" ("phoneNumber")`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // Dropping the table also drops its indexes.
-    await queryRunner.query(`DROP TABLE \`users\``);
+    // DROP TABLE cascades to the indexes it owns.
+    await queryRunner.query(`DROP TABLE "users"`);
   }
 }

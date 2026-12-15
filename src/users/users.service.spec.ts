@@ -50,20 +50,20 @@ describe('UsersService', () => {
     it('queries by emailAddress when identifier contains @', async () => {
       qb.getOne.mockResolvedValue({
         id: 'u1',
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
         passwordHash: 'h',
       });
       const out = await service.findForAuth('user@test.local');
       expect(qb.where).toHaveBeenCalledWith('user.emailAddress = :identifier', {
         identifier: 'user@test.local',
       });
-      expect(out).toEqual({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      expect(out).toEqual({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
     });
 
     it('queries by username when identifier lacks @', async () => {
       qb.getOne.mockResolvedValue({
         id: 'u1',
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
         passwordHash: 'h',
       });
       await service.findForAuth('rishab');
@@ -80,7 +80,7 @@ describe('UsersService', () => {
 
   describe('getActiveProfile', () => {
     it('returns the full user when active', async () => {
-      const row = { id: 'u1', username: 'rishab', role: UserRole.USER } as any;
+      const row = { id: 'u1', username: 'rishab', role: UserRole.CLIENT } as any;
       repoMock.findOne.mockResolvedValue(row);
       await expect(service.getActiveProfile('u1')).resolves.toBe(row);
     });
@@ -159,8 +159,8 @@ describe('UsersService', () => {
     it('register duplicate emits auth.register.conflict with conflictField and no value', async () => {
       const dup = new QueryFailedError('q', [], new Error('dup'));
       (dup as any).driverError = {
-        code: 'ER_DUP_ENTRY',
-        sqlMessage: "Duplicate entry 'rishab' for key 'UQ_users_username'",
+        code: '23505',
+        constraint: 'UQ_users_username',
       };
       repoMock.create = jest.fn((v: any) => v);
       repoMock.save = jest.fn(async () => {
@@ -186,8 +186,8 @@ describe('UsersService', () => {
     it('register with an unrecognised duplicate-key index rethrows the original error (500, not 409)', async () => {
       const dup = new QueryFailedError('q', [], new Error('dup'));
       (dup as any).driverError = {
-        code: 'ER_DUP_ENTRY',
-        sqlMessage: "Duplicate entry 'x' for key 'UQ_users_something_new'",
+        code: '23505',
+        constraint: 'UQ_users_something_new',
       };
       repoMock.create = jest.fn((v: any) => v);
       repoMock.save = jest.fn(async () => {
@@ -247,9 +247,8 @@ describe('UsersService', () => {
     it('updateProfile with duplicate phone emits user.profile.update_failed with reason duplicate + conflictField phoneNumber', async () => {
       const dup = new QueryFailedError('q', [], new Error('dup'));
       (dup as any).driverError = {
-        code: 'ER_DUP_ENTRY',
-        sqlMessage:
-          "Duplicate entry '9876543210' for key 'UQ_users_phoneNumber'",
+        code: '23505',
+        constraint: 'UQ_users_phoneNumber',
       };
       repoMock.update = jest.fn(async () => {
         throw dup;
@@ -285,7 +284,7 @@ describe('UsersService', () => {
       const saved = (repoMock.save as any).mock.calls[0][0];
       expect(saved.passwordHash).toMatch(/^\$argon2/);
       expect(saved.passwordHash).not.toBe(input.password);
-      expect(saved.role).toBe(UserRole.USER);
+      expect(saved.role).toBe(UserRole.CLIENT);
       expect(saved.phoneNumber).toBeNull();
       expect(result.id).toBe('new-id');
     });
@@ -293,9 +292,8 @@ describe('UsersService', () => {
     it('translates a MySQL duplicate-key error into a field-specific 409 ConflictException', async () => {
       const dup = new QueryFailedError('q', [], new Error('dup'));
       (dup as any).driverError = {
-        code: 'ER_DUP_ENTRY',
-        sqlMessage:
-          "Duplicate entry 'r@example.com' for key 'UQ_users_emailAddress'",
+        code: '23505',
+        constraint: 'UQ_users_emailAddress',
       };
       repoMock.save = jest.fn(async () => {
         throw dup;
@@ -324,12 +322,12 @@ describe('UsersService', () => {
     it('returns id, role and passwordHash via QueryBuilder (addSelect on passwordHash)', async () => {
       qb.getOne.mockResolvedValue({
         id: 'u1',
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
         passwordHash: 'h',
       });
       const out = await service.getPasswordContext('u1');
       expect(qb.where).toHaveBeenCalledWith('user.id = :id', { id: 'u1' });
-      expect(out).toEqual({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      expect(out).toEqual({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
     });
 
     it('returns null when the user is missing or soft-deleted', async () => {
@@ -428,9 +426,8 @@ describe('UsersService', () => {
     it('maps a MySQL duplicate-key error into a field-specific 409', async () => {
       const dup = new QueryFailedError('q', [], new Error('dup'));
       (dup as any).driverError = {
-        code: 'ER_DUP_ENTRY',
-        sqlMessage:
-          "Duplicate entry '9876543210' for key 'UQ_users_phoneNumber'",
+        code: '23505',
+        constraint: 'UQ_users_phoneNumber',
       };
       repoMock.update = jest.fn(async () => {
         throw dup;

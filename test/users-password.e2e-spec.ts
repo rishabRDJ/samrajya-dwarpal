@@ -45,7 +45,7 @@ describe('Password change (e2e)', () => {
         firstName: 'Pw',
         lastName: 'User',
         passwordHash: hash,
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
       }),
     );
   }

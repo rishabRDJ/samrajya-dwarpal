@@ -32,7 +32,7 @@ describe('RolesGuard', () => {
   it('lets the request through when no @Roles() marker is present (skips the DB entirely)', async () => {
     const { guard, users } = makeGuard(undefined);
     await expect(
-      guard.canActivate(makeContext({ id: 'u', role: UserRole.USER })),
+      guard.canActivate(makeContext({ id: 'u', role: UserRole.CLIENT })),
     ).resolves.toBe(true);
     expect(users.findActiveById).not.toHaveBeenCalled();
   });
@@ -40,7 +40,7 @@ describe('RolesGuard', () => {
   it('lets the request through when @Roles() marker is empty', async () => {
     const { guard, users } = makeGuard([]);
     await expect(
-      guard.canActivate(makeContext({ id: 'u', role: UserRole.USER })),
+      guard.canActivate(makeContext({ id: 'u', role: UserRole.CLIENT })),
     ).resolves.toBe(true);
     expect(users.findActiveById).not.toHaveBeenCalled();
   });
@@ -63,14 +63,14 @@ describe('RolesGuard', () => {
 
   it('403s when the JWT claims admin but the DB says the user is a regular user (demoted mid-token)', async () => {
     const { guard, users } = makeGuard([UserRole.ADMIN]);
-    users.findActiveById.mockResolvedValue({ id: 'u', role: UserRole.USER });
+    users.findActiveById.mockResolvedValue({ id: 'u', role: UserRole.CLIENT });
     await expect(
       guard.canActivate(makeContext({ id: 'u', role: UserRole.ADMIN })),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('allows the request when the DB role matches one of the required roles', async () => {
-    const { guard, users } = makeGuard([UserRole.USER, UserRole.ADMIN]);
+    const { guard, users } = makeGuard([UserRole.CLIENT, UserRole.ADMIN]);
     users.findActiveById.mockResolvedValue({ id: 'u', role: UserRole.ADMIN });
     await expect(
       guard.canActivate(makeContext({ id: 'u', role: UserRole.ADMIN })),
@@ -82,7 +82,7 @@ describe('RolesGuard', () => {
     // JWT says user (would normally be rejected), DB says admin (promoted).
     users.findActiveById.mockResolvedValue({ id: 'u', role: UserRole.ADMIN });
     await expect(
-      guard.canActivate(makeContext({ id: 'u', role: UserRole.USER })),
+      guard.canActivate(makeContext({ id: 'u', role: UserRole.CLIENT })),
     ).resolves.toBe(true);
   });
 });

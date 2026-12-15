@@ -26,7 +26,7 @@ export class FyersCredential {
   @Column({ type: 'varchar', length: 32, default: 'active' })
   singletonKey: string;
 
-  @Column({ type: 'varchar', length: 36, nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   connectedByUserId: string | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
@@ -45,15 +45,15 @@ export class FyersCredential {
   @Column({ type: 'varchar', length: 64 })
   authTag: string;
 
-  @Column({ type: 'int', default: 1 })
+  @Column({ type: 'integer', default: 1 })
   keyVersion: number;
 
-  @Column({ type: 'datetime', precision: 6 })
+  @Column({ type: 'timestamptz', precision: 6 })
   expiresAt: Date;
 
-  @CreateDateColumn({ type: 'datetime', precision: 6 })
+  @CreateDateColumn({ type: 'timestamptz', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ type: 'datetime', precision: 6 })
+  @UpdateDateColumn({ type: 'timestamptz', precision: 6 })
   updatedAt: Date;
 }

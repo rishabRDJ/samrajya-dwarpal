@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -10,6 +11,7 @@ import {
   MinLength,
   validateSync,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 // Centralised so a typo at an env-group level cannot sneak in silently.
 export const APP_ENVS = ['local', 'preview', 'production'] as const;
@@ -50,6 +52,16 @@ class EnvironmentVariables {
 
   @IsString()
   DB_NAME: string;
+
+  // Local Docker Postgres has no SSL; Aiven and Render both require it. Gate
+  // the TypeORM `ssl` option on this flag so local boots cleanly while prod
+  // still gets encrypted transport. Accepts 'true' / '1' as the "on" values.
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value === 'true' || value === '1' : Boolean(value),
+  )
+  @IsBoolean()
+  DB_SSL?: boolean;
 
   // 32 chars is the usable floor for a symmetric HMAC secret; our prod values
   // are 48-byte base64 strings, well above this. The check catches a dev who

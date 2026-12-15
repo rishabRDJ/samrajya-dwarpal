@@ -81,7 +81,7 @@ describe('Fyers OAuth (e2e)', () => {
         firstName: 'U',
         lastName: 'U',
         passwordHash: hash,
-        role: UserRole.USER,
+        role: UserRole.CLIENT,
       }),
     );
   }

@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
+import pg from 'pg';
 import { AdminModule } from './admin/admin.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -40,19 +41,23 @@ import { UsersModule } from './users/users.module.js';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'mysql' as const,
+        type: 'postgres' as const,
         host: config.getOrThrow<string>('DB_HOST'),
         port: Number(config.getOrThrow<string>('DB_PORT')),
         username: config.getOrThrow<string>('DB_USER'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.getOrThrow<string>('DB_NAME'),
-        ssl: {
-          rejectUnauthorized: false,
-        },
-        // Read and write DATETIME values as UTC. MySQL stores DATETIME without
-        // a zone, so mysql2 picks one when serializing JS Date values; without
-        // this, it uses the app server's local zone. 'Z' = UTC.
-        timezone: 'Z',
+        // Local Docker Postgres has no SSL; Aiven and Render require it.
+        // DB_SSL=true turns it on; anything else leaves it off so the local
+        // boot does not fail with "server does not support SSL connections".
+        ssl: config.get<boolean>('DB_SSL') ? { rejectUnauthorized: false } : false,
+        // Pass the pg module in explicitly so TypeORM never re-requires it.
+        // Under ts-jest's default-esm preset, TypeORM's own require('pg')
+        // returns an ESM-wrapped object without .Pool on the top level,
+        // and the DataSource retries forever with "Cannot read properties
+        // of undefined (reading 'Pool')". Handing it the real module here
+        // sidesteps that loader entirely.
+        driver: pg,
         autoLoadEntities: true,
         synchronize: false,
       }),

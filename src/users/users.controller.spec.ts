@@ -16,7 +16,7 @@ function makeUserRow(overrides: Partial<any> = {}) {
     firstName: 'Rishab',
     lastName: 'Jaiswal',
     phoneNumber: null,
-    role: UserRole.USER,
+    role: UserRole.CLIENT,
     lastLoginAt: null,
     emailVerifiedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -26,7 +26,7 @@ function makeUserRow(overrides: Partial<any> = {}) {
 }
 
 describe('UsersController', () => {
-  const authed: AuthenticatedUser = { id: 'u1', role: UserRole.USER };
+  const authed: AuthenticatedUser = { id: 'u1', role: UserRole.CLIENT };
   let service: jest.Mocked<Pick<UsersService, 'getActiveProfile' | 'updateProfile'>>;
   let controller: UsersController;
 

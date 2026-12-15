@@ -11,8 +11,13 @@ export class UserResponseDto {
   @ApiProperty({ example: 'rishab', description: 'Lowercased canonical form' })
   username: string;
 
-  @ApiProperty({ example: 'rishab@example.com', description: 'Lowercased canonical form' })
-  emailAddress: string;
+  @ApiProperty({
+    type: String,
+    example: 'rishab@example.com',
+    description: 'Lowercased canonical form; null for a guest with no email on file',
+    nullable: true,
+  })
+  emailAddress: string | null;
 
   @ApiProperty({ example: 'Rishab' })
   firstName: string;
@@ -23,7 +28,7 @@ export class UserResponseDto {
   @ApiProperty({ type: String, example: null, nullable: true })
   phoneNumber: string | null;
 
-  @ApiProperty({ enum: UserRole, example: UserRole.USER })
+  @ApiProperty({ enum: UserRole, example: UserRole.CLIENT })
   role: UserRole;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true, example: null })

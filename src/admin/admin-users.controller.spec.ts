@@ -19,7 +19,7 @@ function makeUserRow(overrides: Partial<any> = {}) {
     firstName: 'Rishab',
     lastName: 'Jaiswal',
     phoneNumber: null,
-    role: UserRole.USER,
+    role: UserRole.CLIENT,
     lastLoginAt: null,
     emailVerifiedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'),

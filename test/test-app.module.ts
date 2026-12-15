@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
+import pg from 'pg';
 import { AdminModule } from '../src/admin/admin.module.js';
 import { AppController } from '../src/app.controller.js';
 import { AppService } from '../src/app.service.js';
@@ -36,14 +37,16 @@ import { UsersModule } from '../src/users/users.module.js';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'mysql' as const,
+        type: 'postgres' as const,
         host: config.getOrThrow<string>('DB_HOST'),
         port: Number(config.getOrThrow<string>('DB_PORT')),
         username: config.getOrThrow<string>('DB_USER'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.getOrThrow<string>('DB_NAME'),
-        ssl: { rejectUnauthorized: false },
-        timezone: 'Z',
+        ssl: config.get<boolean>('DB_SSL') ? { rejectUnauthorized: false } : false,
+        // Explicit pg module — see src/app.module.ts for the loader quirk
+        // this works around under ts-jest's default-esm preset.
+        driver: pg,
         autoLoadEntities: true,
         synchronize: false,
       }),
