@@ -11,11 +11,16 @@ const INDEX_TO_FIELD = {
 
 export type ConflictField = (typeof INDEX_TO_FIELD)[keyof typeof INDEX_TO_FIELD];
 
-const MYSQL_DUP_ENTRY = 'ER_DUP_ENTRY';
+// SQLSTATE 23505 is Postgres's unique_violation. node-postgres exposes it on
+// the driver error as `code`, and the offending index name on `constraint`
+// (falling back to the human-readable `detail` string when `constraint` is
+// absent on older driver versions).
+const PG_UNIQUE_VIOLATION = '23505';
 
 interface DriverErrorShape {
   code?: string;
-  sqlMessage?: string;
+  constraint?: string;
+  detail?: string;
 }
 
 // Returns the DTO field name whose unique index collided, or undefined
@@ -26,12 +31,12 @@ interface DriverErrorShape {
 export function conflictFieldFrom(err: unknown): ConflictField | undefined {
   if (!(err instanceof QueryFailedError)) return undefined;
   const driver = (err as QueryFailedError & { driverError?: DriverErrorShape }).driverError;
-  if (driver?.code !== MYSQL_DUP_ENTRY) return undefined;
-  const sqlMessage = driver.sqlMessage ?? '';
+  if (driver?.code !== PG_UNIQUE_VIOLATION) return undefined;
+  const marker = driver.constraint ?? driver.detail ?? '';
   for (const [index, field] of Object.entries(INDEX_TO_FIELD) as Array<
     [keyof typeof INDEX_TO_FIELD, ConflictField]
   >) {
-    if (sqlMessage.includes(index)) return field;
+    if (marker.includes(index)) return field;
   }
   return undefined;
 }

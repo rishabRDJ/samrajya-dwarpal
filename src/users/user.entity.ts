@@ -14,7 +14,7 @@ import {
 
 export enum UserRole {
   ADMIN = 'admin',
-  USER = 'user',
+  CLIENT = 'client',
 }
 
 @Entity({ name: 'users' })
@@ -36,32 +36,32 @@ export class User {
   lastName: string;
 
   @Index('UQ_users_emailAddress', { unique: true })
-  @Column({ type: 'varchar', length: 255 })
-  emailAddress: string;
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  emailAddress: string | null;
 
   @Index('UQ_users_phoneNumber', { unique: true })
   @Column({ type: 'varchar', length: 20, nullable: true })
   phoneNumber: string | null;
 
-  @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
+  @Column({ type: 'enum', enum: UserRole, enumName: 'users_role_enum', default: UserRole.CLIENT })
   role: UserRole;
 
-  @Column({ type: 'datetime', precision: 6, nullable: true })
+  @Column({ type: 'timestamptz', precision: 6, nullable: true })
   lastLoginAt: Date | null;
 
-  @CreateDateColumn({ type: 'datetime', precision: 6 })
+  @CreateDateColumn({ type: 'timestamptz', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ type: 'datetime', precision: 6 })
+  @UpdateDateColumn({ type: 'timestamptz', precision: 6 })
   updatedAt: Date;
 
-  @Column({ type: 'datetime', precision: 6, nullable: true })
+  @Column({ type: 'timestamptz', precision: 6, nullable: true })
   emailVerifiedAt: Date | null;
 
-  @DeleteDateColumn({ type: 'datetime', precision: 6, nullable: true })
+  @DeleteDateColumn({ type: 'timestamptz', precision: 6, nullable: true })
   deletedAt: Date | null;
 
-  @Column({ type: 'varchar', length: 36, nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   lastUpdatedBy: string | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
@@ -79,6 +79,8 @@ export class User {
   @BeforeUpdate()
   normalizeIdentifiers(): void {
     if (this.username) this.username = this.username.toLowerCase();
-    if (this.emailAddress) this.emailAddress = this.emailAddress.toLowerCase();
+    if (this.emailAddress) {
+      this.emailAddress = this.emailAddress.toLowerCase();
+    }
   }
 }

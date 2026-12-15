@@ -36,14 +36,13 @@ import { UsersModule } from '../src/users/users.module.js';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'mysql' as const,
+        type: 'postgres' as const,
         host: config.getOrThrow<string>('DB_HOST'),
         port: Number(config.getOrThrow<string>('DB_PORT')),
         username: config.getOrThrow<string>('DB_USER'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.getOrThrow<string>('DB_NAME'),
         ssl: { rejectUnauthorized: false },
-        timezone: 'Z',
         autoLoadEntities: true,
         synchronize: false,
       }),

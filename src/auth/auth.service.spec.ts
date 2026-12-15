@@ -79,7 +79,7 @@ describe('AuthService', () => {
 
   describe('logging', () => {
     it('login success emits auth.login.succeeded with userId', async () => {
-      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
       users.verifyPassword.mockResolvedValue(true);
       tokens.issueTokensForUser.mockResolvedValue(tokenPair);
       await service.login({ identifier: 'rishab', password: 'pw' });
@@ -99,7 +99,7 @@ describe('AuthService', () => {
     });
 
     it('login with wrong password includes userId plus identifier', async () => {
-      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
       users.verifyPassword.mockResolvedValue(false);
       await expect(
         service.login({ identifier: 'rishab', password: 'pw' }),
@@ -113,7 +113,7 @@ describe('AuthService', () => {
     });
 
     it('never logs the attempted password on any failure path', async () => {
-      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
       users.verifyPassword.mockResolvedValue(false);
       await expect(
         service.login({ identifier: 'rishab', password: 'super-secret-password' }),
@@ -142,7 +142,7 @@ describe('AuthService', () => {
     });
 
     it('changePassword success emits user.password.changed with userId', async () => {
-      users.getPasswordContext.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'oldhash' });
+      users.getPasswordContext.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'oldhash' });
       users.verifyPassword.mockResolvedValue(true);
       users.hashPassword.mockResolvedValue('newhash');
       users.updatePasswordHash.mockResolvedValue(true);
@@ -152,7 +152,7 @@ describe('AuthService', () => {
     });
 
     it('changePassword lost-race emits user.password.change_failed with reason concurrent_change', async () => {
-      users.getPasswordContext.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'oldhash' });
+      users.getPasswordContext.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'oldhash' });
       users.verifyPassword.mockResolvedValue(true);
       users.hashPassword.mockResolvedValue('newhash');
       users.updatePasswordHash.mockResolvedValue(false);
@@ -170,14 +170,14 @@ describe('AuthService', () => {
     const input = { identifier: 'rishab', password: 'correct horse battery staple' };
 
     it('issues tokens and records lastLoginAt on valid credentials', async () => {
-      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
       users.verifyPassword.mockResolvedValue(true);
       tokens.issueTokensForUser.mockResolvedValue(tokenPair);
 
       const result = await service.login(input);
 
       expect(result).toBe(tokenPair);
-      expect(tokens.issueTokensForUser).toHaveBeenCalledWith({ id: 'u1', role: UserRole.USER });
+      expect(tokens.issueTokensForUser).toHaveBeenCalledWith({ id: 'u1', role: UserRole.CLIENT });
       expect(users.markLoggedIn).toHaveBeenCalledWith('u1');
     });
 
@@ -189,7 +189,7 @@ describe('AuthService', () => {
     });
 
     it('throws 401 for a wrong password without marking login', async () => {
-      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.USER, passwordHash: 'h' });
+      users.findForAuth.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT, passwordHash: 'h' });
       users.verifyPassword.mockResolvedValue(false);
       await expect(service.login(input)).rejects.toBeInstanceOf(UnauthorizedException);
       expect(tokens.issueTokensForUser).not.toHaveBeenCalled();
@@ -199,11 +199,11 @@ describe('AuthService', () => {
 
   describe('refresh', () => {
     it('delegates to TokenService.rotate with a user-lookup callback', async () => {
-      users.findActiveById.mockResolvedValue({ id: 'u1', role: UserRole.USER });
+      users.findActiveById.mockResolvedValue({ id: 'u1', role: UserRole.CLIENT });
       tokens.rotate.mockImplementation(async (_raw, lookup) => {
         // Verify the callback wiring works: calling it must reach UsersService.
         const user = await lookup('u1');
-        expect(user).toEqual({ id: 'u1', role: UserRole.USER });
+        expect(user).toEqual({ id: 'u1', role: UserRole.CLIENT });
         return tokenPair;
       });
 
@@ -220,7 +220,7 @@ describe('AuthService', () => {
     };
     const ctx = {
       id: 'u1',
-      role: UserRole.USER,
+      role: UserRole.CLIENT,
       passwordHash: 'oldhash',
     };
 
@@ -246,7 +246,7 @@ describe('AuthService', () => {
       );
       expect(tokens.revokeAllForUser).toHaveBeenCalledWith('u1', txManager);
       // Fresh tokens issued AFTER the transaction.
-      expect(tokens.issueTokensForUser).toHaveBeenCalledWith({ id: 'u1', role: UserRole.USER });
+      expect(tokens.issueTokensForUser).toHaveBeenCalledWith({ id: 'u1', role: UserRole.CLIENT });
     });
 
     it('throws 400 when new password equals current password (early, no argon2)', async () => {

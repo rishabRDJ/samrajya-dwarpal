@@ -113,11 +113,11 @@ describe('Admin concurrency (e2e) — mutual demotion of two admins', () => {
       request(app.getHttpServer())
         .patch(`/v1/admin/users/${B.user.id}/role`)
         .set('Authorization', `Bearer ${A.token}`)
-        .send({ role: UserRole.USER }),
+        .send({ role: UserRole.CLIENT }),
       request(app.getHttpServer())
         .patch(`/v1/admin/users/${A.user.id}/role`)
         .set('Authorization', `Bearer ${B.token}`)
-        .send({ role: UserRole.USER }),
+        .send({ role: UserRole.CLIENT }),
     ]);
 
     const statuses = [r1.status, r2.status].sort((a, b) => a - b);
@@ -142,8 +142,8 @@ describe('Admin concurrency (e2e) — mutual demotion of two admins', () => {
     // Whichever admin got demoted had all their refresh tokens revoked.
     const demoted = (await usersRepo.find({
       where: [
-        { id: A.user.id, role: UserRole.USER },
-        { id: B.user.id, role: UserRole.USER },
+        { id: A.user.id, role: UserRole.CLIENT },
+        { id: B.user.id, role: UserRole.CLIENT },
       ],
     }))[0];
     expect(demoted).toBeDefined();

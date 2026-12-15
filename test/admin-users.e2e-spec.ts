@@ -44,7 +44,7 @@ describe('Admin users (e2e)', () => {
 
   async function seed(
     fx: { username: string; email: string },
-    role: typeof UserRole.ADMIN | typeof UserRole.USER = UserRole.USER,
+    role: typeof UserRole.ADMIN | typeof UserRole.CLIENT = UserRole.CLIENT,
   ): Promise<User> {
     const hash = await argon2.hash(PASSWORD);
     return usersRepo.save(
@@ -106,7 +106,7 @@ describe('Admin users (e2e)', () => {
     });
 
     it('returns 403 for a non-admin caller', async () => {
-      await seed(USER_C, UserRole.USER);
+      await seed(USER_C, UserRole.CLIENT);
       const token = await tokenFor(USER_C);
       await request(app.getHttpServer())
         .get('/v1/admin/users')
@@ -116,7 +116,7 @@ describe('Admin users (e2e)', () => {
 
     it('returns paginated users for an admin, filtered to active by default', async () => {
       await seed(ADMIN_A, UserRole.ADMIN);
-      await seed(USER_C, UserRole.USER);
+      await seed(USER_C, UserRole.CLIENT);
       const token = await tokenFor(ADMIN_A);
 
       const res = await request(app.getHttpServer())
@@ -133,13 +133,13 @@ describe('Admin users (e2e)', () => {
 
   describe('PATCH /v1/admin/users/:id/role', () => {
     it('returns 403 for a non-admin caller', async () => {
-      const user = await seed(USER_C, UserRole.USER);
+      const user = await seed(USER_C, UserRole.CLIENT);
       const other = await seed(ADMIN_A, UserRole.ADMIN);
       const token = await tokenFor(USER_C);
       await request(app.getHttpServer())
         .patch(`/v1/admin/users/${other.id}/role`)
         .set('Authorization', `Bearer ${token}`)
-        .send({ role: UserRole.USER })
+        .send({ role: UserRole.CLIENT })
         .expect(403);
       expect(user.id).toBeDefined();
     });
@@ -150,13 +150,13 @@ describe('Admin users (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/v1/admin/users/${admin.id}/role`)
         .set('Authorization', `Bearer ${token}`)
-        .send({ role: UserRole.USER })
+        .send({ role: UserRole.CLIENT })
         .expect(403);
     });
 
     it('promotes a regular user to admin', async () => {
       await seed(ADMIN_A, UserRole.ADMIN);
-      const target = await seed(USER_C, UserRole.USER);
+      const target = await seed(USER_C, UserRole.CLIENT);
       const token = await tokenFor(ADMIN_A);
 
       const res = await request(app.getHttpServer())
@@ -180,7 +180,7 @@ describe('Admin users (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/v1/admin/users/${demoteTarget.id}/role`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ role: UserRole.USER })
+        .send({ role: UserRole.CLIENT })
         .expect(200);
 
       const activeForTarget = await refreshRepo.count({
@@ -189,7 +189,7 @@ describe('Admin users (e2e)', () => {
       expect(activeForTarget).toBe(0);
 
       const stored = await usersRepo.findOneBy({ id: demoteTarget.id });
-      expect(stored?.role).toBe(UserRole.USER);
+      expect(stored?.role).toBe(UserRole.CLIENT);
       expect(stored?.lastUpdatedBy).toBe(admin.id);
     });
 
@@ -207,7 +207,7 @@ describe('Admin users (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/v1/admin/users/00000000-0000-4000-8000-000000000000/role`)
         .set('Authorization', `Bearer ${token}`)
-        .send({ role: UserRole.USER })
+        .send({ role: UserRole.CLIENT })
         .expect(404);
     });
 
@@ -217,7 +217,7 @@ describe('Admin users (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/v1/admin/users/not-a-uuid/role`)
         .set('Authorization', `Bearer ${token}`)
-        .send({ role: UserRole.USER })
+        .send({ role: UserRole.CLIENT })
         .expect(400);
     });
   });
@@ -234,7 +234,7 @@ describe('Admin users (e2e)', () => {
 
     it('soft-deletes a regular user and revokes every refresh token', async () => {
       await seed(ADMIN_A, UserRole.ADMIN);
-      const target = await seed(USER_C, UserRole.USER);
+      const target = await seed(USER_C, UserRole.CLIENT);
       // Give the target a live refresh token so we can verify the revoke.
       await tokenFor(USER_C);
       const adminToken = await tokenFor(ADMIN_A);
@@ -258,7 +258,7 @@ describe('Admin users (e2e)', () => {
 
     it('returns 404 when the target is already soft-deleted', async () => {
       await seed(ADMIN_A, UserRole.ADMIN);
-      const target = await seed(USER_C, UserRole.USER);
+      const target = await seed(USER_C, UserRole.CLIENT);
       await usersRepo.softDelete({ id: target.id });
       const adminToken = await tokenFor(ADMIN_A);
 
@@ -272,7 +272,7 @@ describe('Admin users (e2e)', () => {
   describe('PATCH /v1/admin/users/:id/restore', () => {
     it('restores a soft-deleted user', async () => {
       await seed(ADMIN_A, UserRole.ADMIN);
-      const target = await seed(USER_C, UserRole.USER);
+      const target = await seed(USER_C, UserRole.CLIENT);
       await usersRepo.softDelete({ id: target.id });
       const adminToken = await tokenFor(ADMIN_A);
 
@@ -288,7 +288,7 @@ describe('Admin users (e2e)', () => {
 
     it('returns 409 when the user is not actually deleted', async () => {
       await seed(ADMIN_A, UserRole.ADMIN);
-      const target = await seed(USER_C, UserRole.USER);
+      const target = await seed(USER_C, UserRole.CLIENT);
       const adminToken = await tokenFor(ADMIN_A);
       await request(app.getHttpServer())
         .patch(`/v1/admin/users/${target.id}/restore`)
