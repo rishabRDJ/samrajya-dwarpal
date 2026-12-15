@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { config } from 'dotenv';
+import pg from 'pg';
 import { DataSource } from 'typeorm';
 
 config({ quiet: true });
@@ -16,6 +17,8 @@ export default new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   ssl: sslOn ? { rejectUnauthorized: false } : false,
+  // See app.module.ts for why the pg module is passed in explicitly.
+  driver: pg,
   entities: ['dist/**/*.entity.js'],
   migrations: ['dist/migrations/*.js'],
   migrationsTableName: 'typeorm_migrations',

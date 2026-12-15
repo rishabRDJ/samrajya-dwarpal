@@ -20,13 +20,6 @@ const config: Config = {
   extensionsToTreatAsEsm: ['.ts'],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
-    // Force the `pg` package to resolve to its CJS entry. Under
-    // ts-jest's default-esm preset, a bare `require('pg')` from inside
-    // TypeORM's CJS code can come back ESM-wrapped as { default: pg },
-    // so pg.Pool is undefined and TypeOrmModule retries forever. Pointing
-    // Jest straight at lib/index.js returns the real CJS module with
-    // Pool/Client on top.
-    '^pg$': '<rootDir>/node_modules/pg/lib/index.js',
   },
   transform: {
     '^.+\\.ts$': ['ts-jest', { useESM: true }],
